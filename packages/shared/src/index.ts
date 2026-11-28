@@ -38,6 +38,36 @@ export const DeliveryStatus = z.enum([
 ]);
 export type DeliveryStatus = z.infer<typeof DeliveryStatus>;
 
+// State Machine Transition Table (Food & Grocery)
+export const FOOD_GROCERY_TRANSITIONS: Record<
+  string,
+  { next: string[]; allowedRoles: UserRole[] }
+> = {
+  PENDING: { next: ["CONFIRMED", "CANCELLED"], allowedRoles: ["SELLER", "CUSTOMER", "ADMIN"] },
+  CONFIRMED: { next: ["PREPARING", "CANCELLED"], allowedRoles: ["SELLER", "ADMIN"] },
+  PREPARING: { next: ["READY", "CANCELLED"], allowedRoles: ["SELLER", "ADMIN"] },
+  READY: { next: ["PICKED_UP", "FAILED"], allowedRoles: ["RIDER", "ADMIN"] },
+  PICKED_UP: { next: ["ON_THE_WAY", "FAILED"], allowedRoles: ["RIDER", "ADMIN"] },
+  ON_THE_WAY: { next: ["DELIVERED", "FAILED"], allowedRoles: ["RIDER", "ADMIN"] },
+  DELIVERED: { next: [], allowedRoles: [] },
+  CANCELLED: { next: [], allowedRoles: [] },
+  FAILED: { next: [], allowedRoles: [] },
+};
+
+// State Machine Transition Table (Parcel)
+export const PARCEL_TRANSITIONS: Record<
+  string,
+  { next: string[]; allowedRoles: UserRole[] }
+> = {
+  REQUESTED: { next: ["RIDER_ASSIGNED", "CANCELLED"], allowedRoles: ["ADMIN", "CUSTOMER"] },
+  RIDER_ASSIGNED: { next: ["PICKED_UP", "CANCELLED"], allowedRoles: ["RIDER", "ADMIN"] },
+  PICKED_UP: { next: ["IN_TRANSIT", "FAILED"], allowedRoles: ["RIDER", "ADMIN"] },
+  IN_TRANSIT: { next: ["DELIVERED", "RETURNED", "FAILED"], allowedRoles: ["RIDER", "ADMIN"] },
+  DELIVERED: { next: [], allowedRoles: [] },
+  RETURNED: { next: [], allowedRoles: [] },
+  FAILED: { next: [], allowedRoles: [] },
+};
+
 // Auth Schemas
 export const bdPhoneRegex = /^01[3-9]\d{8}$/;
 
@@ -64,7 +94,7 @@ export const VerifyOtpSchema = z.object({
   name: z.string().min(2).optional(),
 });
 
-// Seller & Catalog Schemas (Milestone 2)
+// Seller & Catalog Schemas
 export const CreateStoreSchema = z.object({
   name: z.string().min(2, "Store name is required"),
   storeType: z.enum(["FOOD", "GROCERY"]),
@@ -105,7 +135,7 @@ export const CreateProductSchema = z.object({
     .optional(),
 });
 
-// Customer Address & Order Schemas (Milestone 3)
+// Customer Address & Order Schemas
 export const CreateAddressSchema = z.object({
   label: z.string().min(1).default("Home"),
   area: z.string().min(2, "Area is required"),
@@ -128,4 +158,10 @@ export const CreateFoodGroceryOrderSchema = z.object({
       })
     )
     .min(1, "Cart cannot be empty"),
+});
+
+export const UpdateOrderStatusSchema = z.object({
+  status: z.string().min(1),
+  note: z.string().optional(),
+  deliveryOtp: z.string().optional(),
 });
