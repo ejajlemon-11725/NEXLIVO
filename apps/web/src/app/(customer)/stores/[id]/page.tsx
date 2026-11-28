@@ -60,6 +60,7 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
   const [deliveryAddress, setDeliveryAddress] = useState(
     "Mirpur Cantonment, Gate 2 Road, Osmany Hall Room 304 (Near Central Mosque)"
   );
+  const [paymentMethod, setPaymentMethod] = useState<"COD" | "ONLINE">("COD");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -147,6 +148,7 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
         body: JSON.stringify({
           storeId: store!.id,
           deliveryAddress,
+          paymentMethod,
           idempotencyKey,
           items: cart.map((c) => ({
             productId: c.productId,
@@ -160,6 +162,18 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
       if (!res.ok) throw new Error(data.error || "Order failed");
 
       setCart([]);
+      if (paymentMethod === "ONLINE" && data.order?.id) {
+        const initRes = await fetch(`${API_URL}/payments/init`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ orderId: data.order.id }),
+        });
+        const initData = await initRes.json();
+        if (initData.gatewayUrl) {
+          router.push(initData.gatewayUrl);
+          return;
+        }
+      }
       router.push("/orders");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to place order");
@@ -310,6 +324,34 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
               />
             </div>
 
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-600">Payment Method</label>
+              <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("COD")}
+                  className={`rounded-lg border py-2 ${
+                    paymentMethod === "COD"
+                      ? "border-emerald-600 bg-emerald-50 text-emerald-700"
+                      : "border-slate-200 text-slate-600"
+                  }`}
+                >
+                  Cash on Delivery
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("ONLINE")}
+                  className={`rounded-lg border py-2 ${
+                    paymentMethod === "ONLINE"
+                      ? "border-emerald-600 bg-emerald-50 text-emerald-700"
+                      : "border-slate-200 text-slate-600"
+                  }`}
+                >
+                  Online (Sandbox)
+                </button>
+              </div>
+            </div>
+
             <div className="space-y-1 border-t border-slate-100 pt-3 text-sm">
               <div className="flex justify-between text-slate-600">
                 <span>Subtotal</span>
@@ -320,7 +362,7 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
                 <span>{formatBdt(deliveryFeePoisha)}</span>
               </div>
               <div className="flex justify-between text-base font-bold text-slate-900">
-                <span>Total (COD)</span>
+                <span>Total ({paymentMethod})</span>
                 <span>{formatBdt(totalPoisha)}</span>
               </div>
             </div>
@@ -334,7 +376,7 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
                 ? "Placing Order..."
                 : subtotalPoisha < store.minOrderPoisha
                 ? `Add ${formatBdt(store.minOrderPoisha - subtotalPoisha)} more`
-                : "Place COD Order"}
+                : paymentMethod === "ONLINE" ? "Proceed to Online Sandbox" : "Place COD Order"}
             </button>
           </div>
         )}

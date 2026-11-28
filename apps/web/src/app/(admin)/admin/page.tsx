@@ -119,6 +119,15 @@ export default function AdminDashboardPage() {
     if (res.ok) loadOverview();
   };
 
+  const settleRiderCod = async (userId: string) => {
+    const { token } = getSession();
+    const res = await fetch(`${API_URL}/admin/riders/${userId}/settle-cod`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.ok) loadOverview();
+  };
+
   const toggleRiderVerify = async (userId: string) => {
     const { token } = getSession();
     const res = await fetch(`${API_URL}/admin/riders/${userId}/verify`, {
@@ -263,7 +272,16 @@ export default function AdminDashboardPage() {
                     NID: {r.riderProfile?.nidNumber} • COD Held: {formatBdt(r.riderProfile?.cashInHandPoisha || 0)}
                   </p>
                 </div>
-                <button
+                <div className="flex items-center gap-2">
+                  {(r.riderProfile?.cashInHandPoisha || 0) > 0 && (
+                    <button
+                      onClick={() => settleRiderCod(r.id)}
+                      className="rounded-lg bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-700"
+                    >
+                      Settle COD
+                    </button>
+                  )}
+                  <button
                   onClick={() => toggleRiderVerify(r.id)}
                   className={`rounded-lg px-3 py-1 text-xs font-semibold ${
                     r.riderProfile?.isVerified ? "bg-emerald-50 text-emerald-700" : "bg-rose-100 text-rose-700"
@@ -271,6 +289,7 @@ export default function AdminDashboardPage() {
                 >
                   {r.riderProfile?.isVerified ? "Verified" : "Verify"}
                 </button>
+                </div>
               </div>
             ))}
           </div>

@@ -11,6 +11,7 @@ import sellerRoutes from "./routes/seller.routes";
 import orderRoutes from "./routes/order.routes";
 import riderRoutes from "./routes/rider.routes";
 import adminRoutes from "./routes/admin.routes";
+import paymentRoutes from "./routes/payment.routes";
 import { errorHandler } from "./middleware/errorHandler";
 import { initSocket } from "./socket";
 
@@ -59,6 +60,7 @@ app.use("/api/v1/seller", sellerRoutes);
 app.use("/api/v1/orders", orderRoutes);
 app.use("/api/v1/rider", riderRoutes);
 app.use("/api/v1/admin", adminRoutes);
+app.use("/api/v1/payments", paymentRoutes);
 
 app.use(errorHandler);
 

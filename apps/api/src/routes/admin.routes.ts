@@ -194,4 +194,53 @@ router.patch("/riders/:userId/verify", async (req: Request, res: Response, next:
   }
 });
 
+// Settle Rider COD Cash-in-Hand + Ledger + AuditLog
+router.post("/riders/:userId/settle-cod", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const profile = await prisma.riderProfile.findUnique({
+      where: { userId: req.params.userId },
+      include: { user: { select: { name: true } } },
+    });
+
+    if (!profile || profile.cashInHandPoisha <= 0) {
+      res.status(400).json({ error: "No pending COD cash to settle for this rider" });
+      return;
+    }
+
+    const settledAmount = profile.cashInHandPoisha;
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const p = await tx.riderProfile.update({
+        where: { id: profile.id },
+        data: { cashInHandPoisha: 0 },
+      });
+
+      await tx.ledgerEntry.create({
+        data: {
+          userId: req.params.userId,
+          entryType: "RIDER_COD_SETTLED",
+          amountPoisha: -settledAmount,
+          note: `Admin settled ${settledAmount} poisha COD cash from ${profile.user.name}`,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: req.user!.userId,
+          action: "SETTLE_RIDER_COD",
+          entityType: "RiderProfile",
+          entityId: profile.id,
+          metaJson: JSON.stringify({ riderName: profile.user.name, settledAmountPoisha: settledAmount }),
+        },
+      });
+
+      return p;
+    });
+
+    res.json({ profile: updated, settledAmountPoisha: settledAmount });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;
