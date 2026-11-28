@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { API_URL, formatBdt } from "@/lib/api";
+import { CustomerHero } from "@/components/CustomerHero";
 
 interface Store {
   id: string;
@@ -35,43 +36,7 @@ export default async function CustomerHomePage({
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 p-8 text-white shadow-sm">
-        <span className="inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-semibold uppercase tracking-wider">
-          Tier A MVP • Mirpur & Campus Zone
-        </span>
-        <h1 className="mt-3 text-3xl font-bold sm:text-4xl">
-          Food, Grocery & Parcel — Fast Campus Delivery
-        </h1>
-        <p className="mt-2 max-w-2xl text-emerald-50">
-          Order hot meals, daily groceries by weight/unit, or book instant point-to-point parcels with Cash on Delivery.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link
-            href="/"
-            className={`rounded-lg px-4 py-2 text-xs font-bold ${
-              !type ? "bg-white text-emerald-700" : "bg-white/15 text-white hover:bg-white/25"
-            }`}
-          >
-            All Stores
-          </Link>
-          <Link
-            href="/?type=FOOD"
-            className={`rounded-lg px-4 py-2 text-xs font-bold ${
-              type === "FOOD" ? "bg-white text-emerald-700" : "bg-white/15 text-white hover:bg-white/25"
-            }`}
-          >
-            Food Delivery
-          </Link>
-          <Link
-            href="/?type=GROCERY"
-            className={`rounded-lg px-4 py-2 text-xs font-bold ${
-              type === "GROCERY" ? "bg-white text-emerald-700" : "bg-white/15 text-white hover:bg-white/25"
-            }`}
-          >
-            Grocery Mart
-          </Link>
-        </div>
-      </section>
+      <CustomerHero activeType={type} />
 
       <section>
         <div className="mb-4 flex items-center justify-between">
