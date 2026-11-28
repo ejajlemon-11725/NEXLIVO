@@ -10,7 +10,7 @@ import {
 } from "react-native";
 
 // Use 10.0.2.2 for Android Emulator, or your PC LAN IP (e.g. 192.168.0.105) on physical phone
-const API_URL = "http://10.0.2.2:4000/api/v1";
+const API_URL = "http://192.168.0.105:4000/api/v1";
 
 interface StoreItem {
   id: string;
