@@ -7,6 +7,7 @@ import { prisma } from "@nexlivo/db";
 import authRoutes from "./routes/auth.routes";
 import storeRoutes from "./routes/store.routes";
 import sellerRoutes from "./routes/seller.routes";
+import orderRoutes from "./routes/order.routes";
 import { errorHandler } from "./middleware/errorHandler";
 
 const app = express();
@@ -42,6 +43,7 @@ app.get("/api/v1/health", async (_req, res) => {
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/stores", storeRoutes);
 app.use("/api/v1/seller", sellerRoutes);
+app.use("/api/v1/orders", orderRoutes);
 
 app.use(errorHandler);
 

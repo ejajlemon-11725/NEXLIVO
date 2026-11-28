@@ -28,7 +28,8 @@ export function Navbar() {
           NEXLIVO
         </Link>
         <nav className="flex flex-wrap items-center gap-4 text-sm font-medium text-slate-600">
-          <Link href="/" className="hover:text-emerald-600">Customer</Link>
+          <Link href="/" className="hover:text-emerald-600">Browse</Link>
+          <Link href="/orders" className="hover:text-emerald-600">My Orders</Link>
           <Link href="/seller" className="hover:text-emerald-600">Seller Panel</Link>
           <Link href="/rider" className="hover:text-emerald-600">Rider Web</Link>
           <Link href="/admin" className="hover:text-emerald-600">Admin</Link>

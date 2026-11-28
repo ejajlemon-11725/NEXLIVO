@@ -104,3 +104,28 @@ export const CreateProductSchema = z.object({
     )
     .optional(),
 });
+
+// Customer Address & Order Schemas (Milestone 3)
+export const CreateAddressSchema = z.object({
+  label: z.string().min(1).default("Home"),
+  area: z.string().min(2, "Area is required"),
+  road: z.string().optional(),
+  house: z.string().optional(),
+  landmark: z.string().optional(),
+});
+
+export const CreateFoodGroceryOrderSchema = z.object({
+  storeId: z.string().min(1, "Store ID is required"),
+  deliveryAddress: z.string().min(5, "Delivery address is required"),
+  idempotencyKey: z.string().min(8).optional(),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().min(1),
+        quantity: z.number().int().min(1).max(50),
+        selectedOptionIds: z.array(z.string()).default([]),
+        substitutionNote: z.string().optional(),
+      })
+    )
+    .min(1, "Cart cannot be empty"),
+});
