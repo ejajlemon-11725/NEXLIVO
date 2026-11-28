@@ -42,7 +42,7 @@ export function Navbar() {
             onClick={toggleLang}
             className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-emerald-500 hover:text-emerald-700"
           >
-            {lang === "en" ? "?????" : "EN"}
+            {lang === "en" ? "\u09AC\u09BE\u0982\u09B2\u09BE" : "EN"}
           </button>
 
           {user ? (
