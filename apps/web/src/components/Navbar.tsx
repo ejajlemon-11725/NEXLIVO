@@ -37,15 +37,15 @@ export function Navbar() {
     <header className="nex-glass sticky top-0 z-40">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="group flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-base font-black text-white shadow-md shadow-emerald-500/30 transition-transform group-hover:rotate-6">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-ink-900 bg-volt-400 text-base font-black text-ink-900 shadow-[2px_2px_0_0_#0b1f2a] transition-transform group-hover:-rotate-6">
             N
           </span>
           <div className="leading-none">
-            <span className="block text-lg font-black tracking-tight text-slate-900">
-              NEX<span className="text-emerald-600">LIVO</span>
+            <span className="block text-lg font-black tracking-tight text-ink-900">
+              NEX<span className="underline decoration-volt-400 decoration-4 underline-offset-2">LIVO</span>
             </span>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-              Hyperlocal
+            <span className="text-[10px] font-extrabold uppercase tracking-widest text-ink-500">
+              Ink &amp; Volt
             </span>
           </div>
         </Link>
@@ -57,10 +57,10 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+                className={`rounded-full border-2 px-3.5 py-1 text-xs font-extrabold transition-all ${
                   active
-                    ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/30"
-                    : "text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"
+                    ? "border-ink-900 bg-ink-900 text-volt-400"
+                    : "border-transparent text-ink-800 hover:border-ink-900 hover:bg-volt-100"
                 }`}
               >
                 {item.label}
@@ -71,27 +71,27 @@ export function Navbar() {
           <button
             type="button"
             onClick={toggleLang}
-            className="btn-nex-pill ml-1 text-xs"
+            className="btn-nex-pill ml-1"
             title="Switch Language"
           >
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="nex-live" />
             {lang === "en" ? "\u09AC\u09BE\u0982\u09B2\u09BE" : "EN"}
           </button>
 
           {user ? (
-            <div className="ml-2 flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/80 py-1 pl-3 pr-1.5">
-              <span className="text-xs font-bold text-emerald-900">
-                {user.name} <span className="opacity-70">({user.role})</span>
+            <div className="ml-2 flex items-center gap-2 rounded-full border-2 border-ink-900 bg-volt-100 py-1 pl-3 pr-1.5">
+              <span className="text-xs font-extrabold text-ink-900">
+                {user.name} <span className="opacity-75">({user.role})</span>
               </span>
               <button
                 onClick={handleLogout}
-                className="rounded-full bg-rose-500 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition hover:bg-rose-600 active:scale-95"
+                className="btn-nex-danger btn-sm !rounded-full"
               >
                 {t("logout")}
               </button>
             </div>
           ) : (
-            <Link href="/login" className="btn-nex-primary ml-1 px-4 py-1.5 text-xs">
+            <Link href="/login" className="btn-nex-primary btn-sm ml-1">
               {t("login")}
             </Link>
           )}

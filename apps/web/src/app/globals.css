@@ -1,108 +1,243 @@
 @import "tailwindcss";
 
+/* ==========================================================
+   NEXLIVO design system  ?  "Ink & Volt"
+   ========================================================== */
+
+@theme {
+  /* Ink: deep teal-navy, used for text, borders, dark surfaces */
+  --color-ink-950: #07151c;
+  --color-ink-900: #0b1f2a;
+  --color-ink-800: #12303f;
+  --color-ink-700: #1d4457;
+  --color-ink-600: #2e5e75;
+  --color-ink-500: #51788c;
+  --color-ink-300: #a9bdc7;
+  --color-ink-200: #d3dee3;
+  --color-ink-100: #e8eef1;
+  --color-ink-50:  #f3f6f7;
+
+  /* Volt: signature electric lime, primary action colour */
+  --color-volt-50:  #f8ffe0;
+  --color-volt-100: #f0ffbf;
+  --color-volt-200: #e4fc8a;
+  --color-volt-300: #d6f65a;
+  --color-volt-400: #c6f432;
+  --color-volt-500: #aedb1e;
+  --color-volt-600: #8bb412;
+  --color-volt-700: #688a0f;
+
+  /* Tiger: warm orange-red, urgency, food, danger */
+  --color-tiger-50:  #fff1ec;
+  --color-tiger-100: #ffdcd0;
+  --color-tiger-400: #ff7a55;
+  --color-tiger-500: #ff5a36;
+  --color-tiger-600: #e8431f;
+  --color-tiger-700: #c23413;
+
+  /* Service colours: one per product line */
+  --color-food:    #ff5a36;
+  --color-grocery: #22a55b;
+  --color-parcel:  #5b6cff;
+
+  /* Surfaces */
+  --color-cream: #faf7f0;
+  --color-paper: #ffffff;
+  --color-line:  #e6e0d2;
+}
+
 @layer base {
+  html { color-scheme: light; }
+
   body {
-    background-color: #f4f7f6;
-    background-image:
-      radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, rgba(20, 184, 166, 0.08) 0px, transparent 50%);
-    color: #0f172a;
+    min-height: 100vh;
+    background-color: var(--color-cream);
+    background-image: radial-gradient(rgba(11, 31, 42, 0.08) 1px, transparent 1px);
+    background-size: 22px 22px;
+    color: var(--color-ink-900);
+    font-family: var(--font-sans, ui-sans-serif, system-ui, "Hind Siliguri", "Noto Sans Bengali", sans-serif);
+  }
+
+  h1, h2, h3 { font-family: var(--font-display, inherit); letter-spacing: -0.02em; }
+
+  ::selection { background: var(--color-volt-400); color: var(--color-ink-900); }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink-900);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  /* Glassmorphism Surface */
+  /* Sticky navbar: solid cream + ink underline */
   .nex-glass {
-    background: rgba(255, 255, 255, 0.82);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(226, 232, 240, 0.85);
+    background: rgba(250, 247, 240, 0.94);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border-bottom: 2px solid var(--color-ink-900);
   }
 
-  /* Interactive Card with Smooth Lift */
+  /* Card: flat paper, hover lifts onto a hard shadow */
   .nex-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 1.15rem;
-    box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05);
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 0.22s ease;
+    background: var(--color-paper);
+    border: 2px solid var(--color-ink-900);
+    border-radius: 1rem;
+    box-shadow: 0 0 0 0 var(--color-ink-900);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
   }
   .nex-card:hover {
-    transform: translateY(-3px);
-    border-color: #6ee7b7;
-    box-shadow: 0 14px 28px -8px rgba(5, 150, 105, 0.14);
+    transform: translate(-3px, -3px);
+    box-shadow: 5px 5px 0 0 var(--color-ink-900);
   }
 
-  /* Signature Tactile Emerald Button with Shine & 3D Lip */
-  .btn-nex-primary {
-    position: relative;
-    overflow: hidden;
+  /* Hero / dark panel */
+  .nex-panel-dark {
+    background: var(--color-ink-900);
+    color: #fff;
+    border: 2px solid var(--color-ink-900);
+    border-radius: 1.5rem;
+    box-shadow: 6px 6px 0 0 var(--color-volt-400);
+  }
+
+  /* Buttons: "sticker" style */
+  .btn-nex-primary,
+  .btn-nex-dark,
+  .btn-nex-ghost,
+  .btn-nex-danger {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
-    border-radius: 0.85rem;
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    color: #ffffff;
-    font-weight: 700;
-    box-shadow: 0 4px 0 #047857, 0 8px 18px -4px rgba(16, 185, 129, 0.45);
-    transition: all 0.16s ease;
+    gap: 0.45rem;
+    padding: 0.65rem 1.25rem;
+    font-weight: 800;
+    font-size: 0.875rem;
+    line-height: 1.1;
+    border: 2px solid var(--color-ink-900);
+    border-radius: 0.75rem;
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    box-shadow: 3px 3px 0 0 var(--color-ink-900);
+    user-select: none;
   }
-  .btn-nex-primary:hover {
-    filter: brightness(1.05);
-    transform: translateY(-1px);
-    box-shadow: 0 5px 0 #047857, 0 12px 22px -4px rgba(16, 185, 129, 0.55);
+  .btn-nex-primary:hover,
+  .btn-nex-dark:hover,
+  .btn-nex-ghost:hover,
+  .btn-nex-danger:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 0 var(--color-ink-900);
   }
-  .btn-nex-primary:active {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 #047857, 0 4px 10px -2px rgba(16, 185, 129, 0.35);
+  .btn-nex-primary:active,
+  .btn-nex-dark:active,
+  .btn-nex-ghost:active,
+  .btn-nex-danger:active {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 0 var(--color-ink-900);
+  }
+  .btn-nex-primary:disabled,
+  .btn-nex-dark:disabled,
+  .btn-nex-ghost:disabled,
+  .btn-nex-danger:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: 3px 3px 0 0 var(--color-ink-300);
+    border-color: var(--color-ink-300);
   }
 
-  /* Tactile Pill Switcher Button */
+  .btn-nex-primary { background: var(--color-volt-400); color: var(--color-ink-900); }
+  .btn-nex-primary:hover { background: var(--color-volt-300); }
+
+  .btn-nex-dark { background: var(--color-ink-900); color: var(--color-volt-400); box-shadow: 3px 3px 0 0 var(--color-volt-400); }
+  .btn-nex-dark:hover { background: var(--color-ink-800); box-shadow: 4px 4px 0 0 var(--color-volt-400); }
+  .btn-nex-dark:active { box-shadow: 0 0 0 0 var(--color-volt-400); }
+
+  .btn-nex-ghost { background: transparent; color: var(--color-ink-900); box-shadow: none; }
+  .btn-nex-ghost:hover { background: var(--color-volt-100); box-shadow: 3px 3px 0 0 var(--color-ink-900); }
+
+  .btn-nex-danger { background: var(--color-tiger-500); color: var(--color-ink-900); }
+  .btn-nex-danger:hover { background: var(--color-tiger-400); }
+
+  .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.75rem; border-radius: 0.6rem; box-shadow: 2px 2px 0 0 var(--color-ink-900); }
+  .btn-lg { padding: 0.95rem 1.75rem; font-size: 1rem; border-radius: 0.9rem; box-shadow: 4px 4px 0 0 var(--color-ink-900); }
+
   .btn-nex-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
+    padding: 0.35rem 0.9rem;
+    font-weight: 800;
+    font-size: 0.75rem;
+    color: var(--color-ink-900);
+    background: var(--color-paper);
+    border: 2px solid var(--color-ink-900);
     border-radius: 9999px;
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
-    padding: 0.35rem 0.85rem;
-    font-weight: 700;
-    color: #334155;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-    transition: all 0.18s ease;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.1s ease;
   }
-  .btn-nex-pill:hover {
-    border-color: #10b981;
-    color: #047857;
-    background: #ecfdf5;
-    transform: translateY(-1px);
+  .btn-nex-pill:hover { background: var(--color-volt-100); }
+  .btn-nex-pill:active { transform: scale(0.95); }
+  .btn-nex-pill.is-active,
+  .btn-nex-pill[aria-pressed="true"] { background: var(--color-ink-900); color: var(--color-volt-400); }
+
+  /* Service tags */
+  .tag-food, .tag-grocery, .tag-parcel {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+    border: 2px solid var(--color-ink-900);
+    border-radius: 9999px;
+    color: var(--color-ink-900);
   }
-  .btn-nex-pill:active {
-    transform: scale(0.96);
+  .tag-food    { background: var(--color-tiger-100); }
+  .tag-grocery { background: #cdf3da; }
+  .tag-parcel  { background: #dde1ff; }
+
+  /* Order status badges */
+  .badge {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.7rem; font-weight: 800;
+    border: 1.5px solid var(--color-ink-900);
+    border-radius: 0.5rem;
+    color: var(--color-ink-900);
+    background: var(--color-ink-100);
+  }
+  .badge-pending    { background: #fff0b8; }
+  .badge-confirmed  { background: #dde1ff; }
+  .badge-preparing  { background: var(--color-tiger-100); }
+  .badge-ready      { background: var(--color-volt-200); }
+  .badge-on-the-way { background: var(--color-volt-400); }
+  .badge-delivered  { background: var(--color-ink-900); color: var(--color-volt-400); }
+  .badge-cancelled  { background: var(--color-tiger-500); }
+
+  /* Live indicator */
+  .nex-live {
+    display: inline-block;
+    width: 0.6rem; height: 0.6rem;
+    border-radius: 9999px;
+    background: var(--color-volt-400);
+    box-shadow: 0 0 0 2px var(--color-ink-900);
+    animation: nex-pulse 1.6s ease-out infinite;
+  }
+  @keyframes nex-pulse {
+    0%   { box-shadow: 0 0 0 2px var(--color-ink-900), 0 0 0 2px rgba(198, 244, 50, 0.7); }
+    100% { box-shadow: 0 0 0 2px var(--color-ink-900), 0 0 0 10px rgba(198, 244, 50, 0); }
   }
 
-  /* Dark Executive Button */
-  .btn-nex-dark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    border-radius: 0.85rem;
-    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-    color: #ffffff;
-    font-weight: 700;
-    box-shadow: 0 4px 0 #020617, 0 8px 16px -4px rgba(15, 23, 42, 0.35);
-    transition: all 0.16s ease;
+  /* Form inputs */
+  .nex-input {
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    background: var(--color-paper);
+    border: 2px solid var(--color-ink-900);
+    border-radius: 0.75rem;
+    font-weight: 600;
   }
-  .btn-nex-dark:hover {
-    transform: translateY(-1px);
-    background: linear-gradient(135deg, #334155 0%, #0f172a 100%);
-  }
-  .btn-nex-dark:active {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 #020617;
-  }
+  .nex-input::placeholder { color: var(--color-ink-500); font-weight: 500; }
+  .nex-input:focus { outline: none; box-shadow: 3px 3px 0 0 var(--color-volt-400); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nex-card, .btn-nex-primary, .btn-nex-dark, .btn-nex-ghost, .btn-nex-danger, .btn-nex-pill { transition: none; }
+  .nex-live { animation: none; }
 }
