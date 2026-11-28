@@ -70,6 +70,18 @@ async function main() {
     },
   });
 
+  const grocerySeller = await prisma.user.upsert({
+    where: { phone: "01700000005" },
+    update: {},
+    create: {
+      phone: "01700000005",
+      email: "grocery@nexlivo.com",
+      name: "Swapno Campus Daily",
+      passwordHash: defaultPass,
+      role: UserRole.SELLER,
+    },
+  });
+
   const riderUser = await prisma.user.upsert({
     where: { phone: "01700000003" },
     update: {},
@@ -112,11 +124,9 @@ async function main() {
     },
   });
 
-  const existingStore = await prisma.store.findFirst({
-    where: { ownerId: sellerUser.id },
-  });
-
-  if (!existingStore) {
+  // Food Store
+  const existingFood = await prisma.store.findFirst({ where: { ownerId: sellerUser.id } });
+  if (!existingFood) {
     const store = await prisma.store.create({
       data: {
         ownerId: sellerUser.id,
@@ -175,12 +185,62 @@ async function main() {
     });
   }
 
-  console.log("Seed completed successfully!", {
-    admin: admin.phone,
-    seller: sellerUser.phone,
-    rider: riderUser.phone,
-    customer: customer.phone,
-  });
+  // Grocery Store (Milestone 6)
+  const existingGrocery = await prisma.store.findFirst({ where: { ownerId: grocerySeller.id } });
+  if (!existingGrocery) {
+    const gStore = await prisma.store.create({
+      data: {
+        ownerId: grocerySeller.id,
+        zoneId: campusZone.id,
+        name: "Campus Fresh Mart (Grocery)",
+        storeType: OrderType.GROCERY,
+        description: "Daily rice, oil, eggs, vegetables & essentials",
+        address: "Mirpur 12, Block C",
+        isApproved: true,
+        isOpen: true,
+        prepTimeMinutes: 15,
+        minOrderPoisha: 20000,
+      },
+    });
+
+    const catStaples = await prisma.category.create({
+      data: { storeId: gStore.id, name: "Rice, Oil & Staples", sortOrder: 1 },
+    });
+
+    await prisma.product.createMany({
+      data: [
+        {
+          storeId: gStore.id,
+          categoryId: catStaples.id,
+          name: "Miniket Premium Rice",
+          description: "Cleaned & sorted boiled rice",
+          pricePoisha: 7500, // 75 BDT/kg
+          unit: "kg",
+          stockQty: 100,
+        },
+        {
+          storeId: gStore.id,
+          categoryId: catStaples.id,
+          name: "Rupchanda Soybean Oil",
+          description: "Fortified cooking oil",
+          pricePoisha: 17500, // 175 BDT/liter
+          unit: "liter",
+          stockQty: 40,
+        },
+        {
+          storeId: gStore.id,
+          categoryId: catStaples.id,
+          name: "Farm Fresh Brown Eggs (1 Dozen)",
+          description: "12 pieces pack",
+          pricePoisha: 15000, // 150 BDT/dozen
+          unit: "dozen",
+          stockQty: 30,
+        },
+      ],
+    });
+  }
+
+  console.log("Seed completed!", { admin: admin.phone, foodSeller: sellerUser.phone, grocerySeller: grocerySeller.phone });
 }
 
 main()

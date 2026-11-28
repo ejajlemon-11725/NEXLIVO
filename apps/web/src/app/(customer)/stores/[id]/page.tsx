@@ -32,7 +32,7 @@ interface Product {
 interface StoreDetail {
   id: string;
   name: string;
-  storeType: string;
+  storeType: "FOOD" | "GROCERY";
   address: string;
   isOpen: boolean;
   minOrderPoisha: number;
@@ -47,6 +47,7 @@ interface CartItem {
   quantity: number;
   selectedOptionIds: string[];
   optionLabels: string[];
+  substitutionNote: string;
 }
 
 export default function StoreMenuPage({ params }: { params: Promise<{ id: string }> }) {
@@ -103,6 +104,7 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
           quantity: 1,
           selectedOptionIds: chosenIds,
           optionLabels: chosenOptions.map((o) => o.name),
+          substitutionNote: store?.storeType === "GROCERY" ? "Replace with closest brand if out of stock" : "",
         },
       ];
     });
@@ -114,6 +116,10 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
         .map((c) => (c.key === key ? { ...c, quantity: c.quantity + delta } : c))
         .filter((c) => c.quantity > 0)
     );
+  };
+
+  const updateSubNote = (key: string, note: string) => {
+    setCart((prev) => prev.map((c) => (c.key === key ? { ...c, substitutionNote: note } : c)));
   };
 
   const subtotalPoisha = cart.reduce((sum, item) => sum + item.unitPricePoisha * item.quantity, 0);
@@ -146,6 +152,7 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
             productId: c.productId,
             quantity: c.quantity,
             selectedOptionIds: c.selectedOptionIds,
+            ...(c.substitutionNote ? { substitutionNote: c.substitutionNote } : {}),
           })),
         }),
       });
@@ -161,15 +168,19 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
     }
   };
 
-  if (!store) return <div className="p-6 text-slate-500">Loading menu...</div>;
+  if (!store) return <div className="p-6 text-slate-500">Loading store...</div>;
 
   return (
     <div className="grid gap-8 lg:grid-cols-3">
-      {/* Menu List */}
       <div className="space-y-6 lg:col-span-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-6">
           <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-slate-900">{store.name}</h1>
+            <div>
+              <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600">
+                {store.storeType}
+              </span>
+              <h1 className="mt-1 text-2xl font-bold text-slate-900">{store.name}</h1>
+            </div>
             <span className="rounded bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
               Min Order: {formatBdt(store.minOrderPoisha)}
             </span>
@@ -189,7 +200,7 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
                   <p className="mt-2 text-sm font-bold text-emerald-600">
                     {formatBdt(product.pricePoisha)} / {product.unit}
                     <span className="ml-2 text-xs font-normal text-slate-400">
-                      ({product.stockQty} left)
+                      ({product.stockQty} {product.unit}s in stock)
                     </span>
                   </p>
                 </div>
@@ -236,7 +247,6 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
         </div>
       </div>
 
-      {/* Cart & Checkout */}
       <div className="h-fit space-y-4 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-1">
         <h2 className="text-lg font-bold text-slate-900">Your Cart ({cart.length})</h2>
 
@@ -245,38 +255,46 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
         )}
 
         {cart.length === 0 ? (
-          <p className="text-sm text-slate-400">Add items from the menu to start your order.</p>
+          <p className="text-sm text-slate-400">Add items to start your order.</p>
         ) : (
           <div className="space-y-3">
             {cart.map((item) => (
-              <div
-                key={item.key}
-                className="flex items-center justify-between border-b border-slate-100 pb-2.5 text-sm"
-              >
-                <div>
-                  <p className="font-semibold text-slate-800">{item.name}</p>
-                  {item.optionLabels.length > 0 && (
-                    <p className="text-xs text-slate-500">{item.optionLabels.join(", ")}</p>
-                  )}
-                  <p className="text-xs font-medium text-emerald-600">
-                    {formatBdt(item.unitPricePoisha * item.quantity)}
-                  </p>
+              <div key={item.key} className="space-y-1.5 border-b border-slate-100 pb-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-semibold text-slate-800">{item.name}</p>
+                    {item.optionLabels.length > 0 && (
+                      <p className="text-xs text-slate-500">{item.optionLabels.join(", ")}</p>
+                    )}
+                    <p className="text-xs font-medium text-emerald-600">
+                      {formatBdt(item.unitPricePoisha * item.quantity)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => updateQty(item.key, -1)}
+                      className="h-6 w-6 rounded border border-slate-300 text-xs font-bold"
+                    >
+                      -
+                    </button>
+                    <span className="text-xs font-semibold">{item.quantity}</span>
+                    <button
+                      onClick={() => updateQty(item.key, 1)}
+                      className="h-6 w-6 rounded border border-slate-300 text-xs font-bold"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => updateQty(item.key, -1)}
-                    className="h-6 w-6 rounded border border-slate-300 text-xs font-bold"
-                  >
-                    -
-                  </button>
-                  <span className="text-xs font-semibold">{item.quantity}</span>
-                  <button
-                    onClick={() => updateQty(item.key, 1)}
-                    className="h-6 w-6 rounded border border-slate-300 text-xs font-bold"
-                  >
-                    +
-                  </button>
-                </div>
+                {store.storeType === "GROCERY" && (
+                  <input
+                    type="text"
+                    value={item.substitutionNote}
+                    onChange={(e) => updateSubNote(item.key, e.target.value)}
+                    placeholder="If out of stock instruction..."
+                    className="w-full rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-600"
+                  />
+                )}
               </div>
             ))}
 
@@ -302,7 +320,7 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
                 <span>{formatBdt(deliveryFeePoisha)}</span>
               </div>
               <div className="flex justify-between text-base font-bold text-slate-900">
-                <span>Total (Cash on Delivery)</span>
+                <span>Total (COD)</span>
                 <span>{formatBdt(totalPoisha)}</span>
               </div>
             </div>

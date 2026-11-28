@@ -5,6 +5,14 @@ import Link from "next/link";
 import { API_URL, formatBdt } from "@/lib/api";
 import { getSession } from "@/lib/auth";
 
+interface AdminStats {
+  totalOrders: number;
+  deliveredCount: number;
+  totalGmvPoisha: number;
+  totalCommissionPoisha: number;
+  totalRiderCashPoisha: number;
+}
+
 interface AdminOrder {
   id: string;
   orderNumber: string;
@@ -17,24 +25,34 @@ interface AdminOrder {
   rider?: { id: string; name: string; phone: string } | null;
 }
 
+interface StoreItem {
+  id: string;
+  name: string;
+  storeType: string;
+  isApproved: boolean;
+  owner: { name: string; phone: string };
+  zone: { name: string };
+}
+
 interface RiderUser {
   id: string;
   name: string;
   phone: string;
-  riderProfile?: { vehicleType: string; cashInHandPoisha: number } | null;
+  riderProfile?: { id: string; vehicleType: string; nidNumber: string; isVerified: boolean; cashInHandPoisha: number } | null;
 }
 
 interface AuditItem {
   id: string;
   action: string;
   entityType: string;
-  metaJson: string | null;
   createdAt: string;
   actor: { name: string };
 }
 
 export default function AdminDashboardPage() {
+  const [stats, setStats] = useState<AdminStats | null>(null);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [stores, setStores] = useState<StoreItem[]>([]);
   const [riders, setRiders] = useState<RiderUser[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditItem[]>([]);
   const [selectedRider, setSelectedRider] = useState<Record<string, string>>({});
@@ -55,7 +73,9 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load admin overview");
+      setStats(data.stats);
       setOrders(data.orders || []);
+      setStores(data.stores || []);
       setRiders(data.riders || []);
       setAuditLogs(data.auditLogs || []);
     } catch (err: unknown) {
@@ -72,22 +92,31 @@ export default function AdminDashboardPage() {
   const assignRider = async (orderId: string) => {
     const riderId = selectedRider[orderId] || riders[0]?.id;
     if (!riderId) return;
-
     const { token } = getSession();
     const res = await fetch(`${API_URL}/admin/orders/${orderId}/assign-rider`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ riderId }),
     });
-    if (res.ok) {
-      loadOverview();
-    } else {
-      const err = await res.json();
-      alert(err.error || "Failed to assign rider");
-    }
+    if (res.ok) loadOverview();
+  };
+
+  const toggleStoreApproval = async (storeId: string) => {
+    const { token } = getSession();
+    const res = await fetch(`${API_URL}/admin/stores/${storeId}/approve`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.ok) loadOverview();
+  };
+
+  const toggleRiderVerify = async (userId: string) => {
+    const { token } = getSession();
+    const res = await fetch(`${API_URL}/admin/riders/${userId}/verify`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.ok) loadOverview();
   };
 
   if (loading) return <div className="p-6 text-slate-500">Loading Admin Panel...</div>;
@@ -105,16 +134,34 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6">
-        <h1 className="text-2xl font-bold text-slate-900">Admin Dispatch & Operations</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Assign riders manually, monitor COD cash-in-hand, and inspect audit logs.
-        </p>
-      </div>
+      {/* KPI Metrics */}
+      {stats && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <p className="text-xs font-semibold uppercase text-slate-400">Delivered GMV</p>
+            <p className="mt-1 text-2xl font-extrabold text-slate-900">{formatBdt(stats.totalGmvPoisha)}</p>
+            <p className="text-xs text-slate-500">{stats.deliveredCount} / {stats.totalOrders} orders delivered</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <p className="text-xs font-semibold uppercase text-slate-400">Platform Commission</p>
+            <p className="mt-1 text-2xl font-extrabold text-emerald-600">{formatBdt(stats.totalCommissionPoisha)}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <p className="text-xs font-semibold uppercase text-slate-400">Rider Cash-in-Hand (COD)</p>
+            <p className="mt-1 text-2xl font-extrabold text-amber-600">{formatBdt(stats.totalRiderCashPoisha)}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <p className="text-xs font-semibold uppercase text-slate-400">Active Stores & Riders</p>
+            <p className="mt-1 text-2xl font-extrabold text-slate-900">
+              {stores.filter((s) => s.isApproved).length} Stores • {riders.length} Riders
+            </p>
+          </div>
+        </div>
+      )}
 
-      {/* Live Order Dispatch Table */}
+      {/* Orders Dispatch Table */}
       <section className="space-y-3">
-        <h2 className="text-lg font-bold text-slate-900">All Orders ({orders.length})</h2>
+        <h2 className="text-lg font-bold text-slate-900">Order Dispatch ({orders.length})</h2>
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
@@ -122,9 +169,9 @@ export default function AdminDashboardPage() {
                 <th className="px-4 py-3">Order</th>
                 <th className="px-4 py-3">Store / Type</th>
                 <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Total / Comm.</th>
+                <th className="px-4 py-3">Total (Comm.)</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Rider Assignment</th>
+                <th className="px-4 py-3">Rider</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -144,27 +191,21 @@ export default function AdminDashboardPage() {
                   </td>
                   <td className="px-4 py-3">
                     {ord.rider ? (
-                      <span className="text-xs font-semibold text-slate-700">
-                        {ord.rider.name} ({ord.rider.phone})
-                      </span>
+                      <span className="text-xs font-semibold text-slate-700">{ord.rider.name}</span>
                     ) : (
                       <div className="flex items-center gap-2">
                         <select
                           value={selectedRider[ord.id] || riders[0]?.id || ""}
-                          onChange={(e) =>
-                            setSelectedRider((prev) => ({ ...prev, [ord.id]: e.target.value }))
-                          }
+                          onChange={(e) => setSelectedRider((p) => ({ ...p, [ord.id]: e.target.value }))}
                           className="rounded border border-slate-300 px-2 py-1 text-xs"
                         >
                           {riders.map((r) => (
-                            <option key={r.id} value={r.id}>
-                              {r.name} ({r.riderProfile?.vehicleType})
-                            </option>
+                            <option key={r.id} value={r.id}>{r.name}</option>
                           ))}
                         </select>
                         <button
                           onClick={() => assignRider(ord.id)}
-                          className="rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
+                          className="rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
                         >
                           Assign
                         </button>
@@ -178,22 +219,67 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
-      {/* Audit Logs */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-bold text-slate-900">Admin Audit Log ({auditLogs.length})</h2>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs space-y-2">
-          {auditLogs.length === 0 ? (
-            <p className="text-slate-400">No admin actions recorded yet.</p>
-          ) : (
-            auditLogs.map((log) => (
-              <div key={log.id} className="flex justify-between border-b border-slate-100 pb-1.5">
-                <span>
-                  <strong>{log.actor.name}</strong> performed <strong>{log.action}</strong> on {log.entityType}
-                </span>
-                <span className="text-slate-400">{new Date(log.createdAt).toLocaleString()}</span>
+      {/* Store Approvals & Rider Verification */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+          <h2 className="text-lg font-bold text-slate-900">Store Approvals ({stores.length})</h2>
+          <div className="space-y-2 text-sm">
+            {stores.map((st) => (
+              <div key={st.id} className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div>
+                  <p className="font-semibold text-slate-900">{st.name} ({st.storeType})</p>
+                  <p className="text-xs text-slate-500">Owner: {st.owner.name} • {st.zone.name}</p>
+                </div>
+                <button
+                  onClick={() => toggleStoreApproval(st.id)}
+                  className={`rounded-lg px-3 py-1 text-xs font-semibold ${
+                    st.isApproved ? "bg-emerald-50 text-emerald-700" : "bg-amber-100 text-amber-800"
+                  }`}
+                >
+                  {st.isApproved ? "Approved" : "Approve Now"}
+                </button>
               </div>
-            ))
-          )}
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+          <h2 className="text-lg font-bold text-slate-900">Rider Verification & COD ({riders.length})</h2>
+          <div className="space-y-2 text-sm">
+            {riders.map((r) => (
+              <div key={r.id} className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div>
+                  <p className="font-semibold text-slate-900">{r.name} ({r.phone})</p>
+                  <p className="text-xs text-slate-500">
+                    NID: {r.riderProfile?.nidNumber} • COD Held: {formatBdt(r.riderProfile?.cashInHandPoisha || 0)}
+                  </p>
+                </div>
+                <button
+                  onClick={() => toggleRiderVerify(r.id)}
+                  className={`rounded-lg px-3 py-1 text-xs font-semibold ${
+                    r.riderProfile?.isVerified ? "bg-emerald-50 text-emerald-700" : "bg-rose-100 text-rose-700"
+                  }`}
+                >
+                  {r.riderProfile?.isVerified ? "Verified" : "Verify"}
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* Audit Log */}
+      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+        <h2 className="text-lg font-bold text-slate-900">Audit Log ({auditLogs.length})</h2>
+        <div className="space-y-1.5 text-xs">
+          {auditLogs.map((log) => (
+            <div key={log.id} className="flex justify-between border-b border-slate-100 pb-1">
+              <span>
+                <strong>{log.actor.name}</strong> → <strong>{log.action}</strong> ({log.entityType})
+              </span>
+              <span className="text-slate-400">{new Date(log.createdAt).toLocaleString()}</span>
+            </div>
+          ))}
         </div>
       </section>
     </div>

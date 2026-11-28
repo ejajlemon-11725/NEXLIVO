@@ -13,9 +13,10 @@ interface Store {
   zone: { name: string };
 }
 
-async function getStores(): Promise<Store[]> {
+async function getStores(type?: string): Promise<Store[]> {
   try {
-    const res = await fetch(`${API_URL}/stores`, { cache: "no-store" });
+    const query = type && ["FOOD", "GROCERY"].includes(type) ? `?type=${type}` : "";
+    const res = await fetch(`${API_URL}/stores${query}`, { cache: "no-store" });
     if (!res.ok) return [];
     const data = await res.json();
     return data.stores || [];
@@ -24,8 +25,13 @@ async function getStores(): Promise<Store[]> {
   }
 }
 
-export default async function CustomerHomePage() {
-  const stores = await getStores();
+export default async function CustomerHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>;
+}) {
+  const { type } = await searchParams;
+  const stores = await getStores(type);
 
   return (
     <div className="space-y-8">
@@ -37,13 +43,41 @@ export default async function CustomerHomePage() {
           Food, Grocery & Parcel — Fast Campus Delivery
         </h1>
         <p className="mt-2 max-w-2xl text-emerald-50">
-          Select a store below to customize options, add items to your cart, and checkout with Cash on Delivery.
+          Order hot meals, daily groceries by weight/unit, or book instant point-to-point parcels with Cash on Delivery.
         </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link
+            href="/"
+            className={`rounded-lg px-4 py-2 text-xs font-bold ${
+              !type ? "bg-white text-emerald-700" : "bg-white/15 text-white hover:bg-white/25"
+            }`}
+          >
+            All Stores
+          </Link>
+          <Link
+            href="/?type=FOOD"
+            className={`rounded-lg px-4 py-2 text-xs font-bold ${
+              type === "FOOD" ? "bg-white text-emerald-700" : "bg-white/15 text-white hover:bg-white/25"
+            }`}
+          >
+            Food Delivery
+          </Link>
+          <Link
+            href="/?type=GROCERY"
+            className={`rounded-lg px-4 py-2 text-xs font-bold ${
+              type === "GROCERY" ? "bg-white text-emerald-700" : "bg-white/15 text-white hover:bg-white/25"
+            }`}
+          >
+            Grocery Mart
+          </Link>
+        </div>
       </section>
 
       <section>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900">Available Stores ({stores.length})</h2>
+          <h2 className="text-xl font-bold text-slate-900">
+            {type === "GROCERY" ? "Grocery Stores" : type === "FOOD" ? "Restaurants" : "All Stores"} ({stores.length})
+          </h2>
           <Link href="/orders" className="text-sm font-semibold text-emerald-600 hover:underline">
             View My Orders →
           </Link>
@@ -58,7 +92,13 @@ export default async function CustomerHomePage() {
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="rounded-md bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                  <span
+                    className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${
+                      store.storeType === "GROCERY"
+                        ? "bg-amber-50 text-amber-700"
+                        : "bg-emerald-50 text-emerald-700"
+                    }`}
+                  >
                     {store.storeType}
                   </span>
                   <span
