@@ -1,0 +1,433 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  SELLER
+  RIDER
+  ADMIN
+}
+
+enum OrderType {
+  FOOD
+  GROCERY
+  PARCEL
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY
+  REQUESTED
+  RIDER_ASSIGNED
+  PICKED_UP
+  ON_THE_WAY
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+  RETURNED
+  FAILED
+}
+
+enum DeliveryStatus {
+  OFFERED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum PaymentMethod {
+  COD
+  ONLINE
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+  FAILED
+}
+
+enum LedgerEntryType {
+  ORDER_COMMISSION
+  RIDER_CASH_COLLECTED
+  RIDER_SETTLEMENT
+  SELLER_PAYOUT
+  REFUND_DEBIT
+}
+
+model User {
+  id           String    @id @default(cuid())
+  phone        String    @unique
+  email        String?   @unique
+  passwordHash String?
+  name         String
+  role         UserRole  @default(CUSTOMER)
+  isActive     Boolean   @default(true)
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  addresses      Address[]
+  stores         Store[]
+  riderProfile   RiderProfile?
+  customerOrders Order[]        @relation("CustomerOrders")
+  riderOrders    Order[]        @relation("RiderOrders")
+  refreshTokens  RefreshToken[]
+  deviceTokens   DeviceToken[]
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  phone     String
+  codeHash  String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([phone])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DeviceToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  platform  String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  label     String   @default("Home")
+  area      String
+  road      String?
+  house     String?
+  landmark  String?
+  lat       Float?
+  lng       Float?
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ServiceZone {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  stores   Store[]
+  feeRules FeeRule[]
+  orders   Order[]
+}
+
+model FeeRule {
+  id               String    @id @default(cuid())
+  zoneId           String
+  orderType        OrderType
+  baseFeePoisha    Int
+  perKmFeePoisha   Int       @default(0)
+  perKgFeePoisha   Int       @default(0)
+  commissionBps    Int       @default(1500) // 1500 bps = 15.00%
+  minOrderPoisha   Int       @default(0)
+  createdAt        DateTime  @default(now())
+
+  zone ServiceZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+
+  @@unique([zoneId, orderType])
+}
+
+model Store {
+  id              String    @id @default(cuid())
+  ownerId         String
+  zoneId          String
+  name            String
+  storeType       OrderType // FOOD or GROCERY
+  description     String?
+  logoUrl         String?
+  address         String
+  lat             Float?
+  lng             Float?
+  isApproved      Boolean   @default(false)
+  isOpen          Boolean   @default(true)
+  prepTimeMinutes Int       @default(25)
+  minOrderPoisha  Int       @default(0)
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  owner      User        @relation(fields: [ownerId], references: [id])
+  zone       ServiceZone @relation(fields: [zoneId], references: [id])
+  hours      StoreHour[]
+  categories Category[]
+  products   Product[]
+  orders     Order[]
+}
+
+model StoreHour {
+  id        String  @id @default(cuid())
+  storeId   String
+  dayOfWeek Int     // 0 = Sunday .. 6 = Saturday
+  openTime  String  // "09:00"
+  closeTime String  // "23:00"
+  isClosed  Boolean @default(false)
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, dayOfWeek])
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  storeId   String
+  name      String
+  sortOrder Int       @default(0)
+  products  Product[]
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+}
+
+model Product {
+  id          String    @id @default(cuid())
+  storeId     String
+  categoryId  String?
+  name        String
+  description String?
+  imageUrl    String?
+  pricePoisha Int
+  unit        String    @default("piece") // piece, kg, gm, liter
+  stockQty    Int       @default(0)
+  isAvailable Boolean   @default(true)
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  store        Store                @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  category     Category?            @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  optionGroups ProductOptionGroup[]
+  orderItems   OrderItem[]
+}
+
+model ProductOptionGroup {
+  id         String  @id @default(cuid())
+  productId  String
+  name       String  // e.g., "Size", "Spice Level", "Add-ons"
+  isRequired Boolean @default(false)
+  maxSelect  Int     @default(1)
+
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  options ProductOption[]
+}
+
+model ProductOption {
+  id               String  @id @default(cuid())
+  groupId          String
+  name             String  // e.g., "Large", "Extra Cheese"
+  extraPricePoisha Int     @default(0)
+  isAvailable      Boolean @default(true)
+
+  group ProductOptionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+}
+
+model RiderProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  nidNumber         String
+  vehicleType       String   // BICYCLE, MOTORBIKE, CNG
+  vehicleNumber     String?
+  isVerified        Boolean  @default(false)
+  isOnline          Boolean  @default(false)
+  cashInHandPoisha  Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  locations RiderLocation[]
+}
+
+model RiderLocation {
+  id        String   @id @default(cuid())
+  riderId   String
+  lat       Float
+  lng       Float
+  createdAt DateTime @default(now())
+
+  rider RiderProfile @relation(fields: [riderId], references: [id], onDelete: Cascade)
+
+  @@index([riderId, createdAt])
+}
+
+model Order {
+  id                  String          @id @default(cuid())
+  orderNumber         String          @unique
+  orderType           OrderType
+  status              OrderStatus     @default(PENDING)
+  deliveryStatus      DeliveryStatus?
+  customerId          String
+  storeId             String?         // Nullable because PARCEL has no store
+  riderId             String?
+  zoneId              String?
+  couponId            String?
+  idempotencyKey      String?         @unique
+
+  // Pricing in integer poisha
+  subtotalPoisha      Int
+  deliveryFeePoisha   Int
+  discountPoisha      Int             @default(0)
+  commissionPoisha    Int             @default(0)
+  totalPoisha         Int
+
+  paymentMethod       PaymentMethod   @default(COD)
+  paymentStatus       PaymentStatus   @default(UNPAID)
+
+  // Addresses & Parcel details
+  pickupAddress       String?
+  deliveryAddress     String
+  deliveryLat         Float?
+  deliveryLng         Float?
+  parcelWeightKg      Float?
+  parcelSize          String?
+  parcelDescription   String?
+  pickupOtp           String?
+  deliveryOtp         String?
+  podPhotoUrl         String?
+
+  // Ratings & Cancellation
+  cancelReason        String?
+  storeRating         Int?
+  riderRating         Int?
+  deletedAt           DateTime?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  customer      User                 @relation("CustomerOrders", fields: [customerId], references: [id])
+  store         Store?               @relation(fields: [storeId], references: [id])
+  rider         User?                @relation("RiderOrders", fields: [riderId], references: [id])
+  zone          ServiceZone?         @relation(fields: [zoneId], references: [id])
+  coupon        Coupon?              @relation(fields: [couponId], references: [id])
+  items         OrderItem[]
+  statusHistory OrderStatusHistory[]
+  ledgerEntries LedgerEntry[]
+  refunds       Refund[]
+
+  @@index([customerId])
+  @@index([storeId])
+  @@index([riderId])
+  @@index([status])
+}
+
+model OrderItem {
+  id                  String  @id @default(cuid())
+  orderId             String
+  productId           String
+  nameSnapshot        String
+  pricePoishaSnapshot Int
+  quantity            Int
+  selectedOptionsJson String? // Snapshot of chosen options
+  substitutionNote    String?
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model OrderStatusHistory {
+  id         String      @id @default(cuid())
+  orderId    String
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  changedBy  String
+  note       String?
+  createdAt  DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model LedgerEntry {
+  id          String          @id @default(cuid())
+  orderId     String?
+  userId      String?
+  entryType   LedgerEntryType
+  amountPoisha Int
+  note        String?
+  createdAt   DateTime        @default(now())
+
+  order Order? @relation(fields: [orderId], references: [id])
+}
+
+model Refund {
+  id           String   @id @default(cuid())
+  orderId      String
+  amountPoisha Int
+  reason       String
+  status       String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  createdAt    DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+}
+
+model Coupon {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  discountPoisha Int      @default(0)
+  discountBps    Int      @default(0)
+  minOrderPoisha Int      @default(0)
+  maxUses        Int      @default(100)
+  usedCount      Int      @default(0)
+  expiresAt      DateTime
+  isActive       Boolean  @default(true)
+
+  orders Order[]
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String
+  entityType String
+  entityId   String
+  metaJson   String?
+  createdAt  DateTime @default(now())
+
+  actor User @relation(fields: [actorId], references: [id])
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
