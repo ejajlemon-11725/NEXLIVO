@@ -38,7 +38,6 @@ export const DeliveryStatus = z.enum([
 ]);
 export type DeliveryStatus = z.infer<typeof DeliveryStatus>;
 
-// State Machine Transition Table (Food & Grocery)
 export const FOOD_GROCERY_TRANSITIONS: Record<
   string,
   { next: string[]; allowedRoles: UserRole[] }
@@ -54,7 +53,6 @@ export const FOOD_GROCERY_TRANSITIONS: Record<
   FAILED: { next: [], allowedRoles: [] },
 };
 
-// State Machine Transition Table (Parcel)
 export const PARCEL_TRANSITIONS: Record<
   string,
   { next: string[]; allowedRoles: UserRole[] }
@@ -67,6 +65,27 @@ export const PARCEL_TRANSITIONS: Record<
   RETURNED: { next: [], allowedRoles: [] },
   FAILED: { next: [], allowedRoles: [] },
 };
+
+// Shared Parcel Fee Calculator (in integer Poisha)
+export function calculateParcelFeePoisha(params: {
+  distanceKm: number;
+  weightKg: number;
+  parcelSize: "SMALL" | "MEDIUM" | "LARGE";
+  baseFeePoisha?: number;
+  perKmFeePoisha?: number;
+  perKgFeePoisha?: number;
+}): number {
+  const base = params.baseFeePoisha ?? 6000; // 60 BDT
+  const perKm = params.perKmFeePoisha ?? 1500; // 15 BDT/km
+  const perKg = params.perKgFeePoisha ?? 2000; // 20 BDT/kg
+  const sizeSurcharge =
+    params.parcelSize === "LARGE" ? 5000 : params.parcelSize === "MEDIUM" ? 2000 : 0;
+
+  const extraKm = Math.max(0, params.distanceKm - 2); // First 2 km included in base
+  const extraKg = Math.max(0, params.weightKg - 1); // First 1 kg included in base
+
+  return Math.round(base + extraKm * perKm + extraKg * perKg + sizeSurcharge);
+}
 
 // Auth Schemas
 export const bdPhoneRegex = /^01[3-9]\d{8}$/;
@@ -158,6 +177,19 @@ export const CreateFoodGroceryOrderSchema = z.object({
       })
     )
     .min(1, "Cart cannot be empty"),
+});
+
+export const CreateParcelOrderSchema = z.object({
+  pickupAddress: z.string().min(5, "Pickup address is required"),
+  deliveryAddress: z.string().min(5, "Dropoff address is required"),
+  distanceKm: z.number().min(0.5).max(50),
+  parcelWeightKg: z.number().min(0.1).max(25),
+  parcelSize: z.enum(["SMALL", "MEDIUM", "LARGE"]),
+  parcelDescription: z.string().min(3, "Describe parcel contents"),
+  confirmedNoProhibited: z.literal(true, {
+    errorMap: () => ({ message: "You must confirm the parcel contains no prohibited items" }),
+  }),
+  idempotencyKey: z.string().min(8).optional(),
 });
 
 export const UpdateOrderStatusSchema = z.object({

@@ -14,6 +14,7 @@ interface RiderOrder {
   totalPoisha: number;
   pickupAddress: string | null;
   deliveryAddress: string;
+  parcelDescription: string | null;
   store?: { name: string; address: string } | null;
   customer: { name: string; phone: string };
 }
@@ -28,6 +29,7 @@ interface RiderProfile {
 export default function RiderDashboardPage() {
   const [profile, setProfile] = useState<RiderProfile | null>(null);
   const [orders, setOrders] = useState<RiderOrder[]>([]);
+  const [otpInput, setOtpInput] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -73,7 +75,7 @@ export default function RiderDashboardPage() {
     if (res.ok) loadDashboard();
   };
 
-  const advanceStatus = async (orderId: string, status: string) => {
+  const advanceStatus = async (orderId: string, status: string, deliveryOtp?: string) => {
     const { token } = getSession();
     const res = await fetch(`${API_URL}/orders/${orderId}/status`, {
       method: "PATCH",
@@ -81,13 +83,13 @@ export default function RiderDashboardPage() {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, ...(deliveryOtp ? { deliveryOtp } : {}) }),
     });
     if (res.ok) {
       loadDashboard();
     } else {
       const err = await res.json();
-      alert(err.error || "Cannot update status yet");
+      alert(err.error || "Cannot update status");
     }
   };
 
@@ -106,7 +108,6 @@ export default function RiderDashboardPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      {/* Rider Wallet & COD Cash-in-Hand */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-slate-900 p-6 text-white">
         <div>
           <span className="text-xs uppercase tracking-wider text-slate-400">Rider Console</span>
@@ -122,7 +123,6 @@ export default function RiderDashboardPage() {
         </div>
       </div>
 
-      {/* Assigned Orders */}
       <div className="space-y-4">
         <h2 className="text-lg font-bold text-slate-900">Assigned Deliveries ({orders.length})</h2>
         {orders.length === 0 ? (
@@ -149,6 +149,11 @@ export default function RiderDashboardPage() {
                 <p>
                   <strong className="text-slate-700">Dropoff:</strong> {ord.deliveryAddress}
                 </p>
+                {ord.parcelDescription && (
+                  <p>
+                    <strong className="text-slate-700">Parcel:</strong> {ord.parcelDescription}
+                  </p>
+                )}
                 <p>
                   <strong className="text-slate-700">Customer:</strong> {ord.customer.name} ({ord.customer.phone})
                 </p>
@@ -157,8 +162,7 @@ export default function RiderDashboardPage() {
                 </p>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+              <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
                 {ord.deliveryStatus === "OFFERED" && (
                   <>
                     <button
@@ -176,21 +180,25 @@ export default function RiderDashboardPage() {
                   </>
                 )}
 
-                {ord.deliveryStatus === "ACCEPTED" && ord.status === "READY" && (
-                  <button
-                    onClick={() => advanceStatus(ord.id, "PICKED_UP")}
-                    className="rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white"
-                  >
-                    Confirm Pickup from Store
-                  </button>
-                )}
+                {ord.deliveryStatus === "ACCEPTED" &&
+                  ((ord.orderType !== "PARCEL" && ord.status === "READY") ||
+                    (ord.orderType === "PARCEL" && ord.status === "RIDER_ASSIGNED")) && (
+                    <button
+                      onClick={() => advanceStatus(ord.id, "PICKED_UP")}
+                      className="rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white"
+                    >
+                      Confirm Pickup
+                    </button>
+                  )}
 
                 {ord.status === "PICKED_UP" && (
                   <button
-                    onClick={() => advanceStatus(ord.id, "ON_THE_WAY")}
+                    onClick={() =>
+                      advanceStatus(ord.id, ord.orderType === "PARCEL" ? "IN_TRANSIT" : "ON_THE_WAY")
+                    }
                     className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white"
                   >
-                    Start Trip (On The Way)
+                    Start Trip
                   </button>
                 )}
 
@@ -203,7 +211,27 @@ export default function RiderDashboardPage() {
                   </button>
                 )}
 
+                {ord.status === "IN_TRANSIT" && ord.orderType === "PARCEL" && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      maxLength={4}
+                      placeholder="4-digit Delivery OTP"
+                      value={otpInput[ord.id] || ""}
+                      onChange={(e) => setOtpInput((p) => ({ ...p, [ord.id]: e.target.value }))}
+                      className="w-36 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                    />
+                    <button
+                      onClick={() => advanceStatus(ord.id, "DELIVERED", otpInput[ord.id])}
+                      className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white"
+                    >
+                      Verify OTP & Deliver
+                    </button>
+                  </div>
+                )}
+
                 {ord.deliveryStatus === "ACCEPTED" &&
+                  ord.orderType !== "PARCEL" &&
                   !["READY", "PICKED_UP", "ON_THE_WAY", "DELIVERED"].includes(ord.status) && (
                     <span className="text-xs text-amber-700">
                       Waiting for store to mark order READY (currently {ord.status})

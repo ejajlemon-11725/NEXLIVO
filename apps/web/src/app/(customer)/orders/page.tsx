@@ -10,7 +10,6 @@ interface OrderItem {
   nameSnapshot: string;
   pricePoishaSnapshot: number;
   quantity: number;
-  selectedOptionsJson: string | null;
 }
 
 interface Order {
@@ -19,8 +18,13 @@ interface Order {
   orderType: string;
   status: string;
   totalPoisha: number;
+  pickupAddress: string | null;
   deliveryAddress: string;
-  createdAt: string;
+  parcelDescription: string | null;
+  parcelWeightKg: number | null;
+  parcelSize: string | null;
+  pickupOtp: string | null;
+  deliveryOtp: string | null;
   store?: { name: string } | null;
   rider?: { name: string; phone: string } | null;
   items: OrderItem[];
@@ -54,7 +58,7 @@ export default function MyOrdersPage() {
 
   useEffect(() => {
     fetchOrders();
-    const interval = setInterval(fetchOrders, 10000); // 10s polling per Tier A guideline
+    const interval = setInterval(fetchOrders, 10000);
     return () => clearInterval(interval);
   }, []);
 
@@ -64,10 +68,7 @@ export default function MyOrdersPage() {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6">
         <p className="font-medium text-amber-800">Please login to view your orders.</p>
-        <Link
-          href="/login"
-          className="mt-3 inline-block rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white"
-        >
+        <Link href="/login" className="mt-3 inline-block rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">
           Login as Customer (Fariha)
         </Link>
       </div>
@@ -77,7 +78,7 @@ export default function MyOrdersPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-slate-900">My Orders ({orders.length})</h1>
+        <h1 className="text-2xl font-bold text-slate-900">My Orders & Parcels ({orders.length})</h1>
         <span className="text-xs text-slate-400">Auto-refreshes every 10s</span>
       </div>
 
@@ -94,9 +95,11 @@ export default function MyOrdersPage() {
             <div key={order.id} className="rounded-2xl border border-slate-200 bg-white p-6">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div>
-                  <span className="text-xs font-bold text-slate-400">{order.orderNumber}</span>
+                  <span className="text-xs font-bold text-slate-400">
+                    Tracking ID: {order.orderNumber} • {order.orderType}
+                  </span>
                   <h2 className="text-lg font-bold text-slate-900">
-                    {order.store?.name || "Parcel Delivery"}
+                    {order.store?.name || `Parcel: ${order.parcelDescription}`}
                   </h2>
                 </div>
                 <div className="text-right">
@@ -109,16 +112,39 @@ export default function MyOrdersPage() {
                 </div>
               </div>
 
-              <div className="mt-3 space-y-1 text-sm text-slate-600">
-                {order.items.map((item) => (
-                  <div key={item.id} className="flex justify-between">
-                    <span>
-                      {item.quantity}x {item.nameSnapshot}
-                    </span>
-                    <span>{formatBdt(item.pricePoishaSnapshot * item.quantity)}</span>
+              {order.orderType === "PARCEL" ? (
+                <div className="mt-3 space-y-2 text-xs text-slate-600">
+                  <p>
+                    <strong>Details:</strong> {order.parcelSize} • {order.parcelWeightKg} kg
+                  </p>
+                  <p>
+                    <strong>Pickup:</strong> {order.pickupAddress}
+                  </p>
+                  <div className="flex flex-wrap gap-3 pt-1">
+                    {order.pickupOtp && (
+                      <span className="rounded-lg bg-amber-50 px-3 py-1.5 font-bold text-amber-800">
+                        Pickup OTP: {order.pickupOtp}
+                      </span>
+                    )}
+                    {order.deliveryOtp && (
+                      <span className="rounded-lg bg-blue-50 px-3 py-1.5 font-bold text-blue-800">
+                        Delivery OTP (Share with Receiver): {order.deliveryOtp}
+                      </span>
+                    )}
                   </div>
-                ))}
-              </div>
+                </div>
+              ) : (
+                <div className="mt-3 space-y-1 text-sm text-slate-600">
+                  {order.items.map((item) => (
+                    <div key={item.id} className="flex justify-between">
+                      <span>
+                        {item.quantity}x {item.nameSnapshot}
+                      </span>
+                      <span>{formatBdt(item.pricePoishaSnapshot * item.quantity)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
                 <span>Deliver to: {order.deliveryAddress}</span>

@@ -29,9 +29,10 @@ export function Navbar() {
         </Link>
         <nav className="flex flex-wrap items-center gap-4 text-sm font-medium text-slate-600">
           <Link href="/" className="hover:text-emerald-600">Browse</Link>
+          <Link href="/parcel" className="hover:text-emerald-600">Send Parcel</Link>
           <Link href="/orders" className="hover:text-emerald-600">My Orders</Link>
-          <Link href="/seller" className="hover:text-emerald-600">Seller Panel</Link>
-          <Link href="/rider" className="hover:text-emerald-600">Rider Web</Link>
+          <Link href="/seller" className="hover:text-emerald-600">Seller</Link>
+          <Link href="/rider" className="hover:text-emerald-600">Rider</Link>
           <Link href="/admin" className="hover:text-emerald-600">Admin</Link>
           {user ? (
             <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
