@@ -6,6 +6,7 @@ import rateLimit from "express-rate-limit";
 import { prisma } from "@nexlivo/db";
 import authRoutes from "./routes/auth.routes";
 import storeRoutes from "./routes/store.routes";
+import sellerRoutes from "./routes/seller.routes";
 import { errorHandler } from "./middleware/errorHandler";
 
 const app = express();
@@ -29,7 +30,6 @@ app.use(
   })
 );
 
-// Health Check
 app.get("/api/v1/health", async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
@@ -39,9 +39,9 @@ app.get("/api/v1/health", async (_req, res) => {
   }
 });
 
-// Versioned Routes (/api/v1)
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/stores", storeRoutes);
+app.use("/api/v1/seller", sellerRoutes);
 
 app.use(errorHandler);
 

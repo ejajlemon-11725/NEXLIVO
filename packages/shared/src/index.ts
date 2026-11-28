@@ -38,7 +38,7 @@ export const DeliveryStatus = z.enum([
 ]);
 export type DeliveryStatus = z.infer<typeof DeliveryStatus>;
 
-// Auth Schemas (Bangladesh Phone Format: 01XXXXXXXXX)
+// Auth Schemas
 export const bdPhoneRegex = /^01[3-9]\d{8}$/;
 
 export const RegisterSchema = z.object({
@@ -62,4 +62,45 @@ export const VerifyOtpSchema = z.object({
   phone: z.string().regex(bdPhoneRegex, "Invalid Bangladeshi phone number"),
   code: z.string().length(6, "OTP must be 6 digits"),
   name: z.string().min(2).optional(),
+});
+
+// Seller & Catalog Schemas (Milestone 2)
+export const CreateStoreSchema = z.object({
+  name: z.string().min(2, "Store name is required"),
+  storeType: z.enum(["FOOD", "GROCERY"]),
+  zoneId: z.string().min(1, "Service zone is required"),
+  description: z.string().optional(),
+  address: z.string().min(3, "Address is required"),
+  prepTimeMinutes: z.number().int().min(5).max(180).default(25),
+  minOrderPoisha: z.number().int().min(0).default(0),
+});
+
+export const CreateCategorySchema = z.object({
+  name: z.string().min(2, "Category name is required"),
+  sortOrder: z.number().int().default(0),
+});
+
+export const CreateProductSchema = z.object({
+  categoryId: z.string().optional(),
+  name: z.string().min(2, "Product name is required"),
+  description: z.string().optional(),
+  imageUrl: z.string().url().optional().or(z.literal("")),
+  pricePoisha: z.number().int().positive("Price must be greater than 0"),
+  unit: z.string().default("piece"),
+  stockQty: z.number().int().min(0).default(10),
+  optionGroups: z
+    .array(
+      z.object({
+        name: z.string().min(1),
+        isRequired: z.boolean().default(false),
+        maxSelect: z.number().int().min(1).default(1),
+        options: z.array(
+          z.object({
+            name: z.string().min(1),
+            extraPricePoisha: z.number().int().min(0).default(0),
+          })
+        ),
+      })
+    )
+    .optional(),
 });
