@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { API_URL, formatBdt } from "@/lib/api";
 import { getSession } from "@/lib/auth";
+import { getSocket } from "@/lib/socket";
 
 interface RiderOrder {
   id: string;
@@ -58,8 +59,12 @@ export default function RiderDashboardPage() {
 
   useEffect(() => {
     loadDashboard();
-    const timer = setInterval(loadDashboard, 10000);
-    return () => clearInterval(timer);
+    const socket = getSocket();
+    const onUpdate = () => loadDashboard();
+    socket.on("order:updated", onUpdate);
+    return () => {
+      socket.off("order:updated", onUpdate);
+    };
   }, []);
 
   const respondOffer = async (orderId: string, action: "ACCEPT" | "REJECT") => {

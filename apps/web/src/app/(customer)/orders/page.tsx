@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { API_URL, formatBdt } from "@/lib/api";
 import { getSession } from "@/lib/auth";
+import { getSocket } from "@/lib/socket";
 
 interface OrderItem {
   id: string;
@@ -58,8 +59,12 @@ export default function MyOrdersPage() {
 
   useEffect(() => {
     fetchOrders();
-    const interval = setInterval(fetchOrders, 10000);
-    return () => clearInterval(interval);
+    const socket = getSocket();
+    const onUpdate = () => fetchOrders();
+    socket.on("order:updated", onUpdate);
+    return () => {
+      socket.off("order:updated", onUpdate);
+    };
   }, []);
 
   if (loading) return <div className="p-6 text-slate-500">Loading your orders...</div>;
@@ -79,7 +84,7 @@ export default function MyOrdersPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-slate-900">My Orders & Parcels ({orders.length})</h1>
-        <span className="text-xs text-slate-400">Auto-refreshes every 10s</span>
+        <span className="text-xs text-slate-400">Live Socket.IO Sync</span>
       </div>
 
       {orders.length === 0 ? (

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { API_URL, formatBdt } from "@/lib/api";
 import { getSession } from "@/lib/auth";
+import { getSocket } from "@/lib/socket";
 
 interface AdminStats {
   totalOrders: number;
@@ -87,6 +88,14 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     loadOverview();
+    const socket = getSocket();
+    const onOrderEvent = () => loadOverview();
+    socket.on("order:new", onOrderEvent);
+    socket.on("order:updated", onOrderEvent);
+    return () => {
+      socket.off("order:new", onOrderEvent);
+      socket.off("order:updated", onOrderEvent);
+    };
   }, []);
 
   const assignRider = async (orderId: string) => {

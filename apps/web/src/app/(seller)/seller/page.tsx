@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { API_URL, formatBdt } from "@/lib/api";
 import { getSession } from "@/lib/auth";
+import { getSocket } from "@/lib/socket";
 
 interface Product {
   id: string;
@@ -104,10 +105,22 @@ export default function SellerDashboardPage() {
 
   useEffect(() => {
     loadData();
-    const timer = setInterval(loadData, 10000);
-    return () => clearInterval(timer);
+    const socket = getSocket();
+    const onOrderEvent = () => loadData();
+    socket.on("order:new", onOrderEvent);
+    socket.on("order:updated", onOrderEvent);
+    return () => {
+      socket.off("order:new", onOrderEvent);
+      socket.off("order:updated", onOrderEvent);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (store?.id) {
+      getSocket().emit("join:store", store.id);
+    }
+  }, [store?.id]);
 
   const updateOrderStatus = async (orderId: string, status: string) => {
     const { token } = getSession();

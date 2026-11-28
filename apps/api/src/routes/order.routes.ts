@@ -11,6 +11,7 @@ import {
   UserRole,
 } from "@nexlivo/shared";
 import { requireAuth, requireRole } from "../middleware/auth";
+import { emitOrderEvent } from "../socket";
 
 const router = Router();
 router.use(requireAuth);
@@ -177,6 +178,7 @@ router.post(
         });
       });
 
+      emitOrderEvent("order:new", createdOrder);
       res.status(201).json({ order: createdOrder });
     } catch (err) {
       next(err);
@@ -257,6 +259,7 @@ router.post(
         include: { statusHistory: true },
       });
 
+      emitOrderEvent("order:new", parcelOrder);
       res.status(201).json({ order: parcelOrder });
     } catch (err) {
       next(err);
@@ -435,6 +438,7 @@ router.patch("/:id/status", async (req: Request, res: Response, next: NextFuncti
       });
     });
 
+    emitOrderEvent("order:updated", updatedOrder);
     res.json({ order: updatedOrder });
   } catch (err) {
     next(err);
