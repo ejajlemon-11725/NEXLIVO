@@ -37,15 +37,15 @@ export function Navbar() {
     <header className="nex-glass sticky top-0 z-40">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="group flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-ink-900 bg-volt-400 text-base font-black text-ink-900 shadow-[2px_2px_0_0_#0b1f2a] transition-transform group-hover:-rotate-6">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-base font-black text-white shadow-md shadow-orange-500/25 transition-transform group-hover:scale-105">
             N
           </span>
           <div className="leading-none">
-            <span className="block text-lg font-black tracking-tight text-ink-900">
-              NEX<span className="underline decoration-volt-400 decoration-4 underline-offset-2">LIVO</span>
+            <span className="block text-lg font-black tracking-tight text-indigo-950">
+              NEX<span className="text-orange-500">LIVO</span>
             </span>
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-ink-500">
-              Ink &amp; Volt
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              Campus &amp; City
             </span>
           </div>
         </Link>
@@ -57,10 +57,10 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`rounded-full border-2 px-3.5 py-1 text-xs font-extrabold transition-all ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
                   active
-                    ? "border-ink-900 bg-ink-900 text-volt-400"
-                    : "border-transparent text-ink-800 hover:border-ink-900 hover:bg-volt-100"
+                    ? "bg-indigo-950 text-white shadow-sm"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-indigo-950"
                 }`}
               >
                 {item.label}
@@ -79,9 +79,9 @@ export function Navbar() {
           </button>
 
           {user ? (
-            <div className="ml-2 flex items-center gap-2 rounded-full border-2 border-ink-900 bg-volt-100 py-1 pl-3 pr-1.5">
-              <span className="text-xs font-extrabold text-ink-900">
-                {user.name} <span className="opacity-75">({user.role})</span>
+            <div className="ml-2 flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pl-3 pr-1.5">
+              <span className="text-xs font-bold text-slate-700">
+                {user.name} <span className="text-slate-400">({user.role})</span>
               </span>
               <button
                 onClick={handleLogout}
@@ -91,7 +91,7 @@ export function Navbar() {
               </button>
             </div>
           ) : (
-            <Link href="/login" className="btn-nex-primary btn-sm ml-1">
+            <Link href="/login" className="btn-nex-primary btn-sm ml-1 !rounded-full">
               {t("login")}
             </Link>
           )}
