@@ -167,6 +167,7 @@ export const CreateFoodGroceryOrderSchema = z.object({
   storeId: z.string().min(1, "Store ID is required"),
   deliveryAddress: z.string().min(5, "Delivery address is required"),
   paymentMethod: z.enum(["COD", "ONLINE"]).default("COD"),
+  promoCode: z.string().trim().max(30).optional(),
   idempotencyKey: z.string().min(8).optional(),
   items: z
     .array(

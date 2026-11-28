@@ -3,6 +3,7 @@
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { API_URL, formatBdt } from "@/lib/api";
+import { OsmLocationPicker } from "@/components/OsmLocationPicker";
 import { getSession } from "@/lib/auth";
 
 interface Option {
@@ -61,6 +62,9 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
     "Mirpur Cantonment, Gate 2 Road, Osmany Hall Room 304 (Near Central Mosque)"
   );
   const [paymentMethod, setPaymentMethod] = useState<"COD" | "ONLINE">("COD");
+  const [promoInput, setPromoInput] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string; discountPoisha: number; label: string } | null>(null);
+  const [promoMsg, setPromoMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -149,6 +153,7 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
           storeId: store!.id,
           deliveryAddress,
           paymentMethod,
+          promoCode: appliedPromo?.code,
           idempotencyKey,
           items: cart.map((c) => ({
             productId: c.productId,
@@ -350,6 +355,28 @@ export default function StoreMenuPage({ params }: { params: Promise<{ id: string
                   Online (Sandbox)
                 </button>
               </div>
+            </div>
+
+            <div className="space-y-1.5 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 p-2.5">
+              <label className="block text-[11px] font-bold text-emerald-800">
+                Promo Code (Try CAMPUS50 or FIRST20)
+              </label>
+              <div className="flex gap-1.5">
+                <input
+                  value={promoInput}
+                  onChange={(e) => setPromoInput(e.target.value)}
+                  placeholder="CAMPUS50"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs uppercase"
+                />
+                <button
+                  type="button"
+                  onClick={handleApplyPromo}
+                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                >
+                  Apply
+                </button>
+              </div>
+              {promoMsg && <p className="text-[11px] font-medium text-emerald-700">{promoMsg}</p>}
             </div>
 
             <div className="space-y-1 border-t border-slate-100 pt-3 text-sm">

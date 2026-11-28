@@ -123,7 +123,17 @@ router.post(
       const deliveryFeePoisha = feeRule?.baseFeePoisha ?? 4000;
       const commissionBps = feeRule?.commissionBps ?? 1500;
       const commissionPoisha = Math.round((subtotalPoisha * commissionBps) / 10000);
-      const totalPoisha = subtotalPoisha + deliveryFeePoisha;
+      let discountPoisha = 0;
+      let appliedPromoNote = "";
+      if (data.promoCode) {
+        const normalizedCode = data.promoCode.trim().toUpperCase();
+        const promo = PROMO_CODES[normalizedCode];
+        if (promo && subtotalPoisha >= promo.minSubtotalPoisha) {
+          discountPoisha = promo.discountPoisha;
+          appliedPromoNote = ` | Promo ${normalizedCode} (-BDT ${discountPoisha / 100})`;
+        }
+      }
+      const totalPoisha = Math.max(0, subtotalPoisha + deliveryFeePoisha - discountPoisha);
       const orderNumber = `NX-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
 
       const createdOrder = await prisma.$transaction(async (tx) => {
@@ -166,7 +176,7 @@ router.post(
                 fromStatus: null,
                 toStatus: "PENDING",
                 changedBy: req.user!.userId,
-                note: `Order placed by customer (${data.paymentMethod})`,
+                note: `Order placed by customer (${data.paymentMethod})${appliedPromoNote}`,
               },
             },
           },

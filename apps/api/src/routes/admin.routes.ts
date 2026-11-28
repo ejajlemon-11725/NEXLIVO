@@ -243,4 +243,80 @@ router.post("/riders/:userId/settle-cod", async (req: Request, res: Response, ne
   }
 });
 
+// POST /api/v1/admin/orders/:id/auto-dispatch (Smart Free-Rider Assignment)
+router.post("/orders/:id/auto-dispatch", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const order = await prisma.order.findFirst({
+      where: { id: req.params.id, deletedAt: null },
+    });
+
+    if (!order) {
+      res.status(404).json({ error: "Order not found" });
+      return;
+    }
+
+    const riders = await prisma.user.findMany({
+      where: {
+        role: "RIDER",
+        isActive: true,
+        riderProfile: { isVerified: true },
+      },
+      include: {
+        riderProfile: true,
+        riderDeliveries: {
+          where: {
+            status: { in: ["RIDER_ASSIGNED", "RIDER_ACCEPTED", "PICKED_UP", "ON_THE_WAY"] },
+          },
+          select: { id: true },
+        },
+      },
+    });
+
+    if (riders.length === 0) {
+      res.status(400).json({ error: "No verified active riders available" });
+      return;
+    }
+
+    // Pick verified rider with fewest active deliveries
+    riders.sort((a, b) => a.riderDeliveries.length - b.riderDeliveries.length);
+    const chosen = riders[0];
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const o = await tx.order.update({
+        where: { id: order.id },
+        data: {
+          riderId: chosen.id,
+          status: "RIDER_ASSIGNED",
+          statusHistory: {
+            create: {
+              fromStatus: order.status,
+              toStatus: "RIDER_ASSIGNED",
+              changedById: req.user!.userId,
+              note: `Auto-dispatched to rider ${chosen.name} (active load: ${chosen.riderDeliveries.length})`,
+            },
+          },
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: req.user!.userId,
+          action: "AUTO_DISPATCH_RIDER",
+          entityType: "Order",
+          entityId: order.id,
+          metaJson: JSON.stringify({ riderId: chosen.id, riderName: chosen.name }),
+        },
+      });
+
+      return o;
+    });
+
+    emitOrderEvent("order:updated", updated);
+    res.json({ order: updated, assignedRider: { id: chosen.id, name: chosen.name } });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;
+
